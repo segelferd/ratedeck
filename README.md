@@ -4,7 +4,11 @@
 
 Bitcoin next to the euro next to gold, streaming live, one click away. RateDeck keeps the prices you care about on a deck of cards and quietly switches to another source when one stops answering.
 
-🌐 **Website:** [segelferd.github.io/ratedeck](https://segelferd.github.io/ratedeck/) · **Current version:** 1.6.2 · [Changelog](CHANGELOG.md)
+[![Version](https://img.shields.io/github/v/release/segelferd/ratedeck?label=version)](https://github.com/segelferd/ratedeck/releases/latest) ![Manifest V3](https://img.shields.io/badge/manifest-v3-blue) ![Languages](https://img.shields.io/badge/languages-EN%20%C2%B7%20TR%20%C2%B7%20DE%20%C2%B7%20ES%20%C2%B7%20FR-informational) [![License](https://img.shields.io/badge/license-PolyForm%20Noncommercial-lightgrey)](LICENSE)
+
+🌐 **Website:** [segelferd.github.io/ratedeck](https://segelferd.github.io/ratedeck/) · **Current version:** 1.6.2 · [Download](https://github.com/segelferd/ratedeck/releases/latest) · [Changelog](CHANGELOG.md) · [Privacy](https://segelferd.github.io/ratedeck/privacy/)
+
+<p align="center"><img src="docs/assets/img/cards_en.png" alt="RateDeck price cards" width="560"></p>
 
 ## Features
 
@@ -66,7 +70,7 @@ The **Sources** tab shows each source's status and response time and can test al
 Coming soon. The link will appear here and on the [website](https://segelferd.github.io/ratedeck/).
 
 ### Manual Install (Developer Mode)
-1. Download `ratedeck_vX.Y.Z_github.zip` from [Releases](https://github.com/segelferd/ratedeck/releases/latest) (or clone this repository)
+1. Download **[ratedeck_v1.6.2_github.zip](https://github.com/segelferd/ratedeck/releases/latest/download/ratedeck_v1.6.2_github.zip)** from the [latest release](https://github.com/segelferd/ratedeck/releases/latest) (or clone this repository)
 2. Unzip it to a folder
 3. Go to `chrome://extensions/` and enable **Developer mode**
 4. Click **Load unpacked** and select the folder
