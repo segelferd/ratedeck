@@ -1,0 +1,14 @@
+{
+  "appName": {
+    "message": "RateDeck: Live Crypto, Currency & Gold Prices"
+  },
+  "appShort": {
+    "message": "RateDeck"
+  },
+  "appDesc": {
+    "message": "Live crypto, forex and gold prices on cards, with price alerts, a converter, portfolio and a toolbar badge. No account needed."
+  },
+  "cmdConv": {
+    "message": "Convert the selected amount"
+  }
+}

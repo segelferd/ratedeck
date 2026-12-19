@@ -1,0 +1,14 @@
+{
+  "appName": {
+    "message": "RateDeck: Live-Kurse für Krypto, Devisen & Gold"
+  },
+  "appShort": {
+    "message": "RateDeck"
+  },
+  "appDesc": {
+    "message": "Krypto-, Devisen- und Goldkurse live auf Karten, mit Preisalarmen, Umrechner, Portfolio und Symbolleisten-Badge. Ohne Konto."
+  },
+  "cmdConv": {
+    "message": "Markierten Betrag umrechnen"
+  }
+}

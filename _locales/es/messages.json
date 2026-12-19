@@ -1,0 +1,14 @@
+{
+  "appName": {
+    "message": "RateDeck: precios en vivo de cripto, divisas y oro"
+  },
+  "appShort": {
+    "message": "RateDeck"
+  },
+  "appDesc": {
+    "message": "Precios de cripto, divisas y oro en vivo en tarjetas, con alertas, conversor, cartera e insignia en la barra. Sin cuenta."
+  },
+  "cmdConv": {
+    "message": "Convertir el importe seleccionado"
+  }
+}

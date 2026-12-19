@@ -1,0 +1,14 @@
+{
+  "appName": {
+    "message": "RateDeck: Canlı Kripto, Döviz ve Altın Fiyatları"
+  },
+  "appShort": {
+    "message": "RateDeck"
+  },
+  "appDesc": {
+    "message": "Kripto, döviz ve altın fiyatları canlı kartlarda; fiyat alarmı, çevirici, portföy ve araç çubuğu rozeti. Hesap gerekmez."
+  },
+  "cmdConv": {
+    "message": "Seçili tutarı çevir"
+  }
+}

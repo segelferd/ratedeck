@@ -1,0 +1,14 @@
+{
+  "appName": {
+    "message": "RateDeck : cours en direct crypto, devises et or"
+  },
+  "appShort": {
+    "message": "RateDeck"
+  },
+  "appDesc": {
+    "message": "Cours crypto, devises et or en direct sur des cartes, avec alertes, convertisseur, portefeuille et badge. Sans compte."
+  },
+  "cmdConv": {
+    "message": "Convertir le montant sélectionné"
+  }
+}

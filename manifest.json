@@ -1,0 +1,70 @@
+{
+  "manifest_version": 3,
+  "name": "__MSG_appName__",
+  "short_name": "__MSG_appShort__",
+  "version": "1.6.2",
+  "description": "__MSG_appDesc__",
+  "minimum_chrome_version": "116",
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "RateDeck",
+    "default_icon": {
+      "16": "icons/16.png",
+      "32": "icons/32.png",
+      "48": "icons/48.png",
+      "128": "icons/128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/16.png",
+    "32": "icons/32.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "permissions": [
+    "storage",
+    "alarms",
+    "notifications",
+    "contextMenus",
+    "scripting",
+    "activeTab"
+  ],
+  "host_permissions": [
+    "https://api.kraken.com/*",
+    "https://api.exchange.coinbase.com/*",
+    "https://data-api.binance.vision/*",
+    "https://forex-data-feed.swissquote.com/*",
+    "https://query1.finance.yahoo.com/*",
+    "https://api.coinbase.com/*",
+    "https://cdn.jsdelivr.net/*",
+    "https://*.currency-api.pages.dev/*",
+    "https://api.frankfurter.dev/*"
+  ],
+  "default_locale": "en",
+  "commands": {
+    "_execute_action": {
+      "suggested_key": {
+        "default": "Alt+Shift+K",
+        "mac": "Alt+Shift+K"
+      }
+    },
+    "convert-selection": {
+      "suggested_key": {
+        "default": "Alt+Shift+C",
+        "mac": "Alt+Shift+C"
+      },
+      "description": "__MSG_cmdConv__"
+    }
+  },
+  "optional_host_permissions": [
+    "https://canlidoviz.com/*",
+    "https://kur.doviz.com/*",
+    "https://altin.doviz.com/*",
+    "https://hrmsocketonly.haremaltin.com/*"
+  ],
+  "incognito": "spanning",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAwDPTdLcBhjELFVt25cYwfdA4WFE5O5+yOpN7mUEoJ5FHFGUVqTorjM0gVdxDYvHuQjneH3gDr7PqS8VkPB8BQYiDguMII4GOAkjCo1Ov93pD3mkR94KVvXJtAlGxluCnfWCDKuTFteIT0U9BGj43lorVWKbZ3drBg3p4v2WQPQO+aqCQqxtczvPGbaNO3P3Bj8P4xGAl3aekXMSA9PdzFWDBmpd6XwA1u3KylNU2JiMzJmHiuDe1q4IFJgxk/WdabFnB1GClfZxmsO0w10Xq+xGXkcx3ubG9Aj1pwd+Qymp6CXCGx6BIoKLnEuzJVTMJe5s4ehNdOBtSodwdNsBiOwIDAQAB"
+}
