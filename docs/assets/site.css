@@ -55,5 +55,6 @@ code{background:var(--c2);padding:2px 6px;border-radius:6px;font-size:.9em}
 footer{border-top:1px solid var(--line);padding:32px 0 48px;color:var(--mut2);font-size:14px}
 footer nav{display:flex;flex-wrap:wrap;gap:18px;margin-bottom:12px}footer nav a{text-decoration:none;color:var(--mut)}footer nav a:hover{color:var(--ink)}
 .doc{max-width:760px}.doc h1{font-size:40px}.doc h2{font-size:22px;margin:32px 0 8px}.doc p,.doc li{color:var(--mut)}.doc hr{border:0;border-top:1px solid var(--line);margin:56px 0}
+@media (max-width:1167px){.hero{padding-left:24px;padding-right:24px}}
 @media (max-width:860px){.hero,.split{grid-template-columns:1fr}.grid,.gal{grid-template-columns:1fr 1fr}.topr>a{display:none}}
 @media (max-width:560px){.grid,.gal{grid-template-columns:1fr}}
