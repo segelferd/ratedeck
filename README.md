@@ -67,7 +67,7 @@ The **Sources** tab shows each source's status and response time and can test al
 ## Installation
 
 ### Chrome Web Store
-Coming soon. The link will appear here and on the [website](https://segelferd.github.io/ratedeck/).
+[Chrome Web Store](https://chromewebstore.google.com/detail/mmdfoefgbboibaaaollodlkdcgkbfjpk)
 
 ### Manual Install (Developer Mode)
 1. Download **[ratedeck_v1.6.2_github.zip](https://github.com/segelferd/ratedeck/releases/latest/download/ratedeck_v1.6.2_github.zip)** from the [latest release](https://github.com/segelferd/ratedeck/releases/latest) (or clone this repository)
