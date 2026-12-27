@@ -11,11 +11,10 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-u
 a{color:inherit}img{max-width:100%;height:auto;display:block}
 .wrap{max-width:1120px;margin:0 auto;padding:0 24px}
 .skip{position:absolute;left:-999px}.skip:focus{left:16px;top:16px;background:#fff;color:#000;padding:8px 12px;border-radius:8px;z-index:9}
-.top{display:flex;align-items:center;justify-content:space-between;height:72px}
+.top{display:flex;align-items:center;justify-content:space-between;min-height:72px}
 .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:19px;text-decoration:none;letter-spacing:-.2px}
 .brand img{width:32px;height:32px}
-.topr{display:flex;align-items:center;gap:18px;font-size:14px}
-.topr>a{text-decoration:none;color:var(--mut)}.topr>a:hover{color:var(--ink)}
+.langs{font-size:14px}
 .langs{position:relative}.langs summary{list-style:none;cursor:pointer;color:var(--mut);padding:6px 12px;border:1px solid var(--line);border-radius:999px}
 .langs summary::-webkit-details-marker{display:none}
 .langs ul{position:absolute;right:0;top:calc(100% + 8px);list-style:none;margin:0;padding:6px;background:var(--c2);border:1px solid var(--line);border-radius:12px;min-width:150px;z-index:5;box-shadow:0 20px 50px rgba(0,0,0,.5)}
@@ -54,7 +53,18 @@ ol{color:var(--mut);padding-left:20px}ol li{margin:6px 0}
 code{background:var(--c2);padding:2px 6px;border-radius:6px;font-size:.9em}
 footer{border-top:1px solid var(--line);padding:32px 0 48px;color:var(--mut2);font-size:14px}
 footer nav{display:flex;flex-wrap:wrap;gap:18px;margin-bottom:12px}footer nav a{text-decoration:none;color:var(--mut)}footer nav a:hover{color:var(--ink)}
-.doc{max-width:760px}.doc h1{font-size:40px}.doc h2{font-size:22px;margin:32px 0 8px}.doc p,.doc li{color:var(--mut)}.doc hr{border:0;border-top:1px solid var(--line);margin:56px 0}
+.doc{max-width:760px;padding-top:32px;padding-bottom:64px}.doc h1{font-size:40px}.doc h2{font-size:22px;margin:32px 0 8px}.doc p,.doc li{color:var(--mut)}.doc hr{border:0;border-top:1px solid var(--line);margin:56px 0}
 @media (max-width:1167px){.hero{padding-left:24px;padding-right:24px}}
-@media (max-width:860px){.hero,.split{grid-template-columns:1fr}.grid,.gal{grid-template-columns:1fr 1fr}.topr>a{display:none}}
+@media (max-width:860px){.hero,.split{grid-template-columns:1fr}.grid,.gal{grid-template-columns:1fr 1fr}}
 @media (max-width:560px){.grid,.gal{grid-template-columns:1fr}}
+
+/* ust menu: bes sitede ayni sira; telefonda ikinci satira iner, hicbir baglanti gizlenmez */
+.menu{display:flex;flex-wrap:wrap;gap:4px 22px;margin-inline-start:auto;margin-inline-end:22px;font-size:15px}
+.menu a{color:var(--mut);text-decoration:none;padding:4px 0}
+.menu a:hover,.menu a[aria-current]{color:var(--ink)}
+.menu a[aria-current]{text-decoration:underline;text-underline-offset:6px}
+@media (max-width:860px){header.top{flex-wrap:wrap;gap:12px 16px;padding:16px 0}.menu{order:3;width:100%;margin:0;gap:4px 18px}}
+.iki main section{scroll-margin-top:260px}
+.iki>.son{display:none}
+.iki:has(#tr:target,#tr :target)>.son{display:block}
+.iki:has(#tr:target,#tr :target)>.ilk,.iki:has(#tr:target,#tr :target) #en,.iki:has(#en:target) #tr,.iki:has(#en:target,#tr:target,#tr :target) main hr{display:none}
