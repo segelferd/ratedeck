@@ -4,8 +4,8 @@ All notable changes to RateDeck. Versions follow `major.minor.patch`: patch = fi
 
 ## 1.6.3 - 2027-01-01
 - **Wrong prices fixed:** in 1.6.2 gold/TRY and gram gold/TRY could show about 7.5 times too low, because the first source sent a wrong price. Some pairs without the dollar, such as RUB/JPY and EUR/RUB, were wrong too. Cards, alerts and the portfolio used these prices.
-- **Prices are checked:** every dollar rate is compared with a second source, and a direct cross price is compared with the price calculated through the dollar. Quotes with an unusually wide gap between bid and ask are skipped.
-- **When sources disagree** and none can be confirmed, the last confirmed price stays on the card with its time, and alerts skip that round. The Syrian pound (SYP) shows no price for now for this reason.
+- **Prices are checked:** dollar rates are compared with a second source, and a direct cross price with the price calculated through the dollar. If the other sources cannot be reached, a fresh price is shown without this check. Quotes with an unusually wide gap between bid and ask are skipped.
+- **When sources disagree** and none can be confirmed, the last confirmed price stays on the card with its time, and alerts skip that round. For the Syrian pound (SYP) the sources disagree, so no new price is shown; its card may say "Offline" or show the last known price.
 - Last known prices saved by older versions for pairs without the dollar are not shown until a fresh price arrives.
 - **Backup for 1-day charts:** when Yahoo Finance has no intraday data, EUR, GBP, AUD, CAD and CHF charts come from Kraken, and gold from the PAXG gold token on Kraken or Coinbase. The chart says so for PAXG, because it is not spot gold. There is no such backup for the lira, yen, silver, platinum and palladium.
 - A chart drawn from old saved data now says so with its date, and the live price is not added to its end.

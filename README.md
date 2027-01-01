@@ -48,7 +48,7 @@ Every data type has 3 to 5 independent sources and fails over automatically:
 | Movers | Binance → Coinbase Exchange → Kraken |
 | 1-day chart backup | EUR, GBP, AUD, CAD and CHF: Kraken. Gold: the PAXG gold token on Kraken → Coinbase Exchange (marked on the chart) |
 
-Currency and metal prices are also checked against a second source. If the sources disagree and none can be confirmed, RateDeck keeps the last confirmed price with its time instead of showing a doubtful one.
+Currency and metal prices are also checked against a second source when one can be reached; if none can, a fresh price is shown without this check. If the sources disagree and none can be confirmed, RateDeck keeps the last confirmed price with its time instead of showing a doubtful one.
 
 The **Sources** tab shows each source's status and response time and can test all of them. If your own connection drops, a banner says so and the last known prices stay on screen with their time; everything refreshes by itself when the connection is back. An optional notification tells you when every live source for a data type has been down for 10 minutes, and when it recovers.
 
