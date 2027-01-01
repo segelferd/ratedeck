@@ -87,7 +87,7 @@ async function tick() {
       if (hit) {
         const ch = x.pct == null ? '' : `  ·  ${t(x.pctKey)} ${pctText(x.pct)}`;
         notify(`kt-${a.id}-${Date.now()}`, `${itemLabel(a.item)}: ${opText(a)}`, `${priceText(a.item, x.v)}${ch}`);
-        logAlert(a, x);
+        await logAlert(a, x);   /* sırayla: aynı turda çalan alarmlar birbirinin kaydını ezmesin */
         changes[a.id] = a.rep ? {hit: Date.now(), arm: false} : {hit: Date.now(), on: false};
       }
     }

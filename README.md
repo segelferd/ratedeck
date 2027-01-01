@@ -6,7 +6,7 @@ Bitcoin next to the euro next to gold, streaming live, one click away. RateDeck 
 
 [![Version](https://img.shields.io/github/v/release/segelferd/ratedeck?label=version)](https://github.com/segelferd/ratedeck/releases/latest) ![Manifest V3](https://img.shields.io/badge/manifest-v3-blue) ![Languages](https://img.shields.io/badge/languages-EN%20%C2%B7%20TR%20%C2%B7%20DE%20%C2%B7%20ES%20%C2%B7%20FR-informational) [![License](https://img.shields.io/badge/license-PolyForm%20Noncommercial-lightgrey)](LICENSE)
 
-🌐 **Website:** [segelferd.github.io/ratedeck](https://segelferd.github.io/ratedeck/) · **Current version:** 1.6.2 · [Download](https://github.com/segelferd/ratedeck/releases/latest) · [Changelog](CHANGELOG.md) · [Privacy](https://segelferd.github.io/ratedeck/privacy/)
+🌐 **Website:** [segelferd.github.io/ratedeck](https://segelferd.github.io/ratedeck/) · **Current version:** 1.6.3 · [Download](https://github.com/segelferd/ratedeck/releases/latest) · [Changelog](CHANGELOG.md) · [Privacy](https://segelferd.github.io/ratedeck/privacy/)
 
 <p align="center"><img src="docs/assets/img/cards_en.png" alt="RateDeck price cards" width="560"></p>
 
@@ -46,6 +46,9 @@ Every data type has 3 to 5 independent sources and fails over automatically:
 | Crypto history | Kraken → Coinbase Exchange → Binance |
 | Currencies and metals | Swissquote → Yahoo Finance → Coinbase → currency-api (daily) → Frankfurter (daily) |
 | Movers | Binance → Coinbase Exchange → Kraken |
+| 1-day chart backup | EUR, GBP, AUD, CAD and CHF: Kraken. Gold: the PAXG gold token on Kraken → Coinbase Exchange (marked on the chart) |
+
+Currency and metal prices are also checked against a second source. If the sources disagree and none can be confirmed, RateDeck keeps the last confirmed price with its time instead of showing a doubtful one.
 
 The **Sources** tab shows each source's status and response time and can test all of them. If your own connection drops, a banner says so and the last known prices stay on screen with their time; everything refreshes by itself when the connection is back. An optional notification tells you when every live source for a data type has been down for 10 minutes, and when it recovers.
 
@@ -70,7 +73,7 @@ The **Sources** tab shows each source's status and response time and can test al
 [Chrome Web Store](https://chromewebstore.google.com/detail/mmdfoefgbboibaaaollodlkdcgkbfjpk)
 
 ### Manual Install (Developer Mode)
-1. Download **[ratedeck_v1.6.2_github.zip](https://github.com/segelferd/ratedeck/releases/latest/download/ratedeck_v1.6.2_github.zip)** from the [latest release](https://github.com/segelferd/ratedeck/releases/latest) (or clone this repository)
+1. Download **[ratedeck_v1.6.3_github.zip](https://github.com/segelferd/ratedeck/releases/latest/download/ratedeck_v1.6.3_github.zip)** from the [latest release](https://github.com/segelferd/ratedeck/releases/latest) (or clone this repository)
 2. Unzip it to a folder
 3. Go to `chrome://extensions/` and enable **Developer mode**
 4. Click **Load unpacked** and select the folder
@@ -101,7 +104,7 @@ The GitHub build has a fixed extension ID (`obndheldfagjginhhlmocfjbflgmbbbm`), 
 | `notifications` | Price alerts and the optional source outage notice |
 | `contextMenus` | "Convert with RateDeck" on selected text |
 | `scripting` + `activeTab` | Read the selected amount and show the conversion bubble, only in the tab you act on and only when you ask |
-| host: `api.kraken.com`, `api.exchange.coinbase.com`, `data-api.binance.vision` | Crypto prices and history |
+| host: `api.kraken.com`, `api.exchange.coinbase.com`, `data-api.binance.vision` | Crypto prices and history; `api.kraken.com` and `api.exchange.coinbase.com` also give backup 1-day charts for five currencies and gold, and Kraken a gold price check |
 | host: `forex-data-feed.swissquote.com`, `query1.finance.yahoo.com`, `api.coinbase.com` | Currency and metal prices |
 | host: `cdn.jsdelivr.net`, `*.currency-api.pages.dev`, `api.frankfurter.dev` | Daily reference rates and history |
 | optional host: `canlidoviz.com`, `kur.doviz.com`, `altin.doviz.com`, `hrmsocketonly.haremaltin.com` | Requested only when you turn on the Turkey pack |

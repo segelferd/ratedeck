@@ -73,6 +73,8 @@ function combine(x, y) { /* 1 A = x USD, 1 B = y USD  ->  1 A = x / y B */
     prev: px && py ? px / py : undefined};
 }
 
+/* alarm satış fiyatına bakar, aşırı fark onu boşuna çaldırır. Canlıda ölçülen en geniş fark %1,35 (paladyum) */
+const MAX_SPREAD = 0.06;
 const _sqNone = new Set(), sqMemo = memo(2500);
 function sqRaw(pair) {
   if (_sqNone.has(pair)) return Promise.resolve(null);
@@ -80,8 +82,10 @@ function sqRaw(pair) {
     const j = await net('sq', SQ_URL + pair);
     const e = Array.isArray(j) && j[0];
     const list = (e && e.spreadProfilePrices) || [];
-    const sp = list.find(s => s.spreadProfile === 'prime') || list[0];
-    if (!sp || !(+sp.bid > 0) || !(+sp.ask > 0)) { _sqNone.add(pair); return null; }
+    const pos = list.filter(s => +s.bid > 0 && +s.ask > 0), good = pos.filter(s => +s.ask >= +s.bid && s.ask / s.bid - 1 <= MAX_SPREAD);
+    if (!pos.length) { _sqNone.add(pair); return null; }
+    const sp = good.find(s => s.spreadProfile === 'prime') || good[0];
+    if (!sp) throw new Error('spread');   /* bozuk teklif: bu tur sıradaki kaynağa geçilir */
     return {bid: +sp.bid, ask: +sp.ask, ts: +e.ts || Date.now(), src: SRC.sq, mid: false};
   });
 }
@@ -105,13 +109,20 @@ function yhRaw(sym) {
 }
 function yhPair(A, B) {
   if (METALS[A] || METALS[B]) return B === 'USD' && YMET[A] ? yhRaw(YMET[A]) : Promise.resolve(null);
-  return yhRaw(`${A}${B}=X`);
+  if (B === 'USD') return yhUsd(A);
+  /* 0,05'ten küçük çapraz 4 basamakta kaba kalır: dolar üzerinden hesap daha doğru */
+  return yhRaw(`${A}${B}=X`).then(q => (q && A !== 'USD' && q.bid < 0.05 ? null : q));
 }
-const yhUsd = C => (YMET[C] ? yhRaw(YMET[C]) : yhRaw(`${C}USD=X`));
+/* Yahoo 4 basamak verir: KRWUSD 0,0008 gibi küçük kurlar çok kabadır, dolar karşılığı ters çevrilir */
+const yhUsd = async C => {
+  if (YMET[C]) return yhRaw(YMET[C]);
+  if (!['EUR', 'GBP', 'AUD', 'NZD'].includes(C)) { const q = await yhRaw(`USD${C}=X`); if (q) return inv(q); }
+  return yhRaw(`${C}USD=X`);
+};
 
-const cbMemo = memo(60000);
-const cbRates = () => cbMemo('r', async () => { const j = await net('cb', CB_RATES); return j && j.data && j.data.rates; });
-async function cbUsd(C) { if (METALS[C]) return null; const r = await cbRates(); return r && +r[C] > 0 ? mkMid(1 / +r[C], SRC.cb) : null; }
+const cbMemo = memo(60000), cbHot = memo(5000);   /* cbHot: kaynaklar çelişince bir dakikalık bellek beklenmez */
+const cbRates = hot => (hot ? cbHot : cbMemo)('r', async () => { const j = await net('cb', CB_RATES); return j && j.data && j.data.rates; });
+async function cbUsd(C, hot) { if (METALS[C]) return null; const r = await cbRates(hot); return r && +r[C] > 0 ? mkMid(1 / +r[C], SRC.cb) : null; }
 
 const krMemo = memo(8000);
 async function krPaxg() {
@@ -141,15 +152,89 @@ async function usdLeg(C) {
   if (C === 'USD') return ONE;
   return chain([['sq', () => sqPair(C, 'USD')], ['yahoo', () => yhUsd(C)], ['cb', () => cbUsd(C)], ['kraken', () => (C === 'XAU' ? krPaxg() : null)], ['capi', () => capiUsd(C)], ['frank', () => frUsd(C)]]);
 }
+/* ---------- fiyat denetimi ----------
+   30 Aralık 2026: Swissquote XAU/TRY'yi 7,5 kat düşük veriyordu; tek bir dolar kuru donunca da ona bağlı bütün çiftler bozuluyordu.
+   Bu yüzden önce her dolar kuru (vet) ikinci kaynakla, sonra doğrudan çapraz fiyat (fxQuote) dolar üzerinden hesapla denetlenir.
+   Sınırlar: canlı kaynaklar %2 (ölçüm, 76 çift: sağlamlarda en çok %0,33, bozuklarda en az %6), vadeli metal %3 (spot farkı en çok %1,2);
+   canlı kaynaklar çelişince günlük kur hakemdir: gün içi hareket sapma sayılmasın diye döviz %5, metal %10. */
+const LAG = 15 * 60000, midOf = q => (q.bid + q.ask) / 2;
+const near = (a, b, metal) => Math.abs(midOf(a) / midOf(b) - 1) <= (a.daily || b.daily ? (metal ? 0.1 : 0.05) : a.fut || b.fut ? 0.03 : 0.02);
+/* denetim kaynağı beklenirken fiyat uzun süre boş kalmasın: 2,5 sn'de gelmeyen atlanır */
+const soft = p => Promise.race([Promise.resolve(p).catch(() => null), new Promise(r => setTimeout(r, 2500, null))]);
+const dailyUsd = C => capiUsd(C).catch(() => null).then(q => q || frUsd(C));
+const legOk = new Map(), dirOk = new Map();
+/* az önce denetlenen ve pek oynamayan fiyat için yeniden istek atılmaz */
+const isOld = q => Date.now() - q.ts > LAG;
+const fresh = (map, k, q) => { const v = map.get(k); return !!v && v.src === q.src && Date.now() - v.t < 60000 && Math.abs(midOf(q) / v.m - 1) < 0.005 && q.ts >= v.ts - 60000 && isOld(q) === v.old; };
+const pass = (map, k, q) => { map.set(k, {t: Date.now(), m: midOf(q), src: q.src, ts: q.ts, old: isOld(q)}); return q; };
+/* Elde yalnız günlük kur varken sınır fiyatın yaşına bağlıdır:
+   taze fiyat: 1,6 kat. Gerçek sert hareket gizlenmez, 7,5 katlık hata yine yakalanır;
+   eski fiyat: günlük kura yakın olmalı (metal %3, Swissquote döviz %2, Yahoo döviz %5), yoksa donmuş sayılır. */
+function dailyOk(q, d, metal) {
+  const r = midOf(q) / midOf(d);
+  return isOld(q) ? Math.abs(r - 1) <= (metal ? 0.03 : q.src === SRC.sq ? 0.02 : 0.05) : r <= 1.6 && r >= 1 / 1.6;
+}
+/* öteki kaynaklara ulaşılıyor ama bu birimi hiçbiri tanımıyor (ör. CLF) */
+async function soleSource(C) {
+  const r = await soft(cbRates()), j = await soft(capiLatest());
+  return !!r && !!j && !(+r[C] > 0) && !(+j.usd[C.toLowerCase()] > 0);
+}
+const WEEKEND = 4 * 864e5;
+/* q: 1 C = ? USD. Döner: güvenilen fiyat; undefined = kaynaklar çelişiyor ya da eski fiyat denetlenemiyor.
+   O zaman yeni fiyat gösterilmez: panelde son bilinen değer saatiyle kalır, alarm bu turu atlar. */
+async function vet(C, q) {
+  if (!q || q.daily || fresh(legOk, C, q)) return q;
+  const metal = !!METALS[C], ok = s => (s === q ? pass(legOk, C, q) : s);
+  let seen = [q];
+  if (isOld(q) && q.src !== SRC.yahoo) {   /* fiyat eski: piyasa mı kapalı (Yahoo da eski), kaynak mı donmuş (Yahoo taze)? */
+    const y = await soft(yhUsd(C));
+    if (y && !isOld(y)) {
+      if (near(y, q, metal)) return y.fut ? ok(q) : y;
+      seen = [y];   /* q donmuş: bundan sonra hiçbir karşılaştırmayı kazanamaz */
+    }
+  }
+  const live = [['yahoo', () => yhUsd(C)]];
+  if (metal) { if (C === 'XAU') live.push(['kraken', krPaxg]); } else live.unshift(['cb', () => cbUsd(C)]);
+  for (const [, fn] of live) {
+    let r = await soft(fn());
+    if (!r || r.src === q.src || seen.some(s => s.src === r.src)) continue;
+    let hit = seen.find(s => near(s, r, metal));
+    if (!hit && r.src === SRC.cb) { r = (await soft(cbUsd(C, true))) || r; hit = seen.find(s => near(s, r, metal)); }
+    if (hit) return ok(hit);
+    seen.push(r);
+  }
+  const d = await soft(dailyUsd(C)), s0 = seen[0];
+  if (seen.length === 1) {   /* çelişen canlı kaynak yok */
+    if (d) return dailyOk(s0, d, metal) ? ok(s0) : undefined;
+    return !isOld(s0) || (Date.now() - s0.ts < WEEKEND && await soleSource(C)) ? s0 : undefined;
+  }
+  /* canlı kaynaklar çelişiyor: günlük kura uyan seçilir. Donmuş fiyat dünkü kura zaten benzer, eski Swissquote kazanamaz */
+  let hits = d ? seen.filter(s => near(s, d, metal) && !(s.src === SRC.sq && isOld(s))) : [];
+  if (hits.length > 1) {   /* birden fazlası uyuyor (ARS, GHS, LSL): %2'den yakın ve bir hafta sonundan eski olmayan ilk kaynak */
+    hits = hits.filter(s => near({...s, fut: false}, {...d, daily: false}) && Date.now() - s.ts < WEEKEND).slice(0, 1);
+  }
+  return hits.length ? ok(hits[0]) : undefined;
+}
 async function fxQuote(A, B) {
   const m = METALS[A];
   if (m && m.g) { const q = await fxQuote(m.g, B); return q && scale(q, 1 / OZ); }
   if (A === B) return {...ONE, ts: Date.now()};
   const d = await chain([['sq', () => sqPair(A, B)], ['yahoo', () => yhPair(A, B)]]);
-  if (d) return d;
-  const x = await usdLeg(A), y = await usdLeg(B);
-  if (x && y) return combine(x, y);
-  return d === undefined || x === undefined || y === undefined ? undefined : null;
+  if (A === 'USD' || B === 'USD') {
+    const C = B === 'USD' ? A : B, q = d ? (B === 'USD' ? d : inv(d)) : await usdLeg(C), v = await vet(C, q);
+    return !v ? v : v === q && d ? d : B === 'USD' ? v : inv(v);
+  }
+  const k = `${A}/${B}`;
+  if (d && fresh(dirOk, k, d)) return d;
+  const leg = async C => vet(C, await usdLeg(C));
+  const [x, y] = await Promise.all([leg(A), leg(B)]);
+  if (x && y) {
+    const c = combine(x, y);
+    /* yaş dolar kurlarına göre ölçülür: hafta sonu hepsi birlikte eskir, doğru fiyat elenmez */
+    const metal = !!(METALS[A] || METALS[B]);
+    return d && (c.daily ? dailyOk(d, c, metal) : near(d, c, metal) && d.ts >= c.ts - LAG) ? pass(dirOk, k, d) : c;
+  }
+  return d || d === undefined || x === undefined || y === undefined ? undefined : null;
 }
 
 /* ---------- kripto sağlayıcıları ---------- */
@@ -286,9 +371,58 @@ async function frHist(A, B, r) {
   const pts = j && j.rates ? Object.entries(j.rates).map(([d, o]) => [Date.parse(d), +o[B]]).filter(p => p[1] > 0) : [];
   return pts.length > 1 ? {pts, src: SRC.frank, daily: true} : null;
 }
+/* Gün içi yedek (Yahoo serisi boşsa): 1 birim = x USD, 15 dk mumları. Yalnız düzenli işlem gören çiftler burada;
+   yen (seyrek işlem), TL, gümüş, platin ve paladyum için uygun kaynak yok, onlar haftalık gösterilir.
+   PAXG altın karşılığı bir token'dır, spot altın değildir (tok: grafikte not çıkar). */
+const DAY_ALT = {EUR: ['EUR/USD'], GBP: ['GBP/USD'], AUD: ['AUD/USD'], CAD: ['USD/CAD', true], CHF: ['USD/CHF', true]};
+const dayMemo = memo(60000);
+async function krDay(pair) {
+  const from = Date.now() - SPAN['1d'];
+  const j = await net('kraken', `${KR_OHLC}?interval=15&since=${Math.floor(from / 1000)}&pair=${encodeURIComponent(pair)}`);
+  if (!j || (j.error && j.error.length)) return null;
+  const k = Object.keys(j.result || {}).find(x => x !== 'last'), c = k ? j.result[k] : [];
+  if (c.length < 8 || c.filter(x => +x[7] > 0).length < c.length / 2) return null;   /* işlem seyrekse çizgi yanıltır */
+  return c.map(x => [x[0] * 1000, +x[4]]).filter(p => p[1] > 0);
+}
+async function cbxDay(prod) {
+  const j = await net('cbx', `${CBX_URL}${prod}/candles?granularity=900`), from = Date.now() - SPAN['1d'];
+  const p = Array.isArray(j) ? j.map(c => [c[0] * 1000, +c[4]]).filter(x => x[0] >= from && x[1] > 0).reverse() : [];
+  return p.length < 48 ? null : p;
+}
+const dayAlt = C => dayMemo(C, async () => {
+  if (C === 'XAU') return (await chain([
+    ['kraken', async () => { const pts = await krDay('PAXG/USD'); return pts && {pts, src: 'Kraken PAXG', tok: true}; }],
+    ['cbx', async () => { const pts = await cbxDay('PAXG-USD'); return pts && {pts, src: 'Coinbase PAXG', tok: true}; }]])) || null;
+  const [pair, rev] = DAY_ALT[C];
+  const pts = await krDay(pair);
+  return pts && {pts: rev ? pts.map(([t, v]) => [t, 1 / v]) : pts, src: SRC.kraken};
+}).catch(() => null);
+/* 1 günlük seri: önce Yahoo; Yahoo'da boş kalan taraf yedekten tamamlanır, dolu taraf için yedeğe gidilmez */
+async function dayHist(A, B) {
+  const yh = s => yhSeries(s, '1d').catch(() => null);
+  if (!METALS[A] && !METALS[B]) { const p = await yh(`${A}${B}=X`); if (p) return {pts: p, src: SRC.yahoo}; }
+  const codes = [A, B], legs = await Promise.all(codes.map(async C => {
+    if (C === 'USD') return {one: true};
+    const pts = await yh(YMET[C] || `${C}USD=X`); return pts && {pts, src: SRC.yahoo};
+  }));
+  if (codes.some((C, i) => !legs[i] && C !== 'XAU' && !DAY_ALT[C])) return null;
+  const [x, y] = await Promise.all(codes.map((C, i) => legs[i] || dayAlt(C)));
+  if (!x || !y || (x.one && y.one)) return null;
+  let a = x.pts, b = y.pts;
+  if (a && b) {   /* ortak saat aralığı; hafta sonu gibi hiç örtüşmüyorsa en yakın kur kullanılır */
+    const from = Math.max(a[0][0], b[0][0]), to = Math.min(a[a.length - 1][0], b[b.length - 1][0]);
+    const cut = a.filter(p => p[0] >= from);
+    if (from < to && cut.length > 1) a = cut;
+  }
+  const tok = !!(x.tok || y.tok);
+  return {pts: y.one ? a : x.one ? b.map(([t, v]) => [t, 1 / v]) : alignDiv(a, b),
+    src: [...new Set([x.src, y.src].filter(Boolean))].join(' + '), tok,
+    fut: !!YMET[A] || tok || [x, y].some(l => l.src === SRC.kraken)};   /* fut: seviye farkı var, son nokta canlı fiyata hizalanır */
+}
 async function fxHist(A, B, r) {
   const m = METALS[A];
   if (m && m.g) { const h = await fxHist(m.g, B, r); return h && {...h, pts: h.pts.map(([t, v]) => [t, v / OZ])}; }
+  if (r === '1d') return dayHist(A, B);   /* currency-api ve Frankfurter günlük kurdur, gün içi vermez */
   const steps = r === '7d'
     ? [['capi', () => capiHist(A, B, '1w')], ['yahoo', () => yhHist(A, B, '7d')], ['frank', () => frHist(A, B, '1w')]]
     : [['yahoo', () => yhHist(A, B, r)], ['capi', () => capiHist(A, B, r)], ['frank', () => frHist(A, B, r)]];

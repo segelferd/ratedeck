@@ -78,8 +78,8 @@ b.u,b.d,.sub.u,.sub.d{font-weight:600}
 .ft{margin-top:12px;padding-top:10px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:8px;font-size:var(--fs-xs);color:var(--mut)}
 .ft>span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lv{display:inline-flex;align-items:center;gap:6px;color:var(--up);font-weight:500;white-space:nowrap}
-.lv i{width:6px;height:6px;border-radius:50%;background:currentColor;animation:blink 2s infinite}
-.lv em{font-style:normal}
+.lv i{flex:none;width:6px;height:6px;border-radius:50%;background:currentColor;animation:blink 2s infinite}
+.lv em{font-style:normal;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .lv.wait{color:var(--wait)}.lv.off{color:var(--dn)}.lv.wait i,.lv.off i{animation:none}
 @keyframes blink{50%{opacity:.3}}
 .empty{grid-column:1/-1;text-align:center;color:var(--mut);padding:40px 20px;border:1px dashed var(--line2);border-radius:14px;line-height:1.5}
@@ -180,11 +180,11 @@ select{height:34px;border-radius:9px;border:1px solid var(--line);background:var
 .hl{margin-top:4px;font-size:var(--fs-xs);color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
 .hl:empty{display:none}
 .li .hl{margin-top:1px;font-size:var(--fs-2xs)}
-.sum{display:flex;align-items:center;gap:10px;width:calc(100% - 32px);max-width:1068px;margin:0 auto 10px;padding:9px 14px;border-radius:12px;border:1px solid var(--line);background:linear-gradient(90deg,var(--c1),var(--c2));color:var(--ink);text-align:left;box-shadow:var(--shadow)}
+.sum{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;width:calc(100% - 32px);max-width:1068px;margin:0 auto 10px;padding:9px 14px;border-radius:12px;border:1px solid var(--line);background:linear-gradient(90deg,var(--c1),var(--c2));color:var(--ink);text-align:left;box-shadow:var(--shadow)}
 .view-list .sum{width:calc(100% - 24px)}
 .sum .sl{color:var(--mut);font-size:var(--fs-xs);font-weight:600}
-.sum b{font-size:var(--fs-lg);font-variant-numeric:tabular-nums;flex:1}
-.ft .src{min-width:0}
+.sum b{font-size:var(--fs-lg);font-variant-numeric:tabular-nums;flex:1 0 auto}
+.ft .src{min-width:0;flex:0 1000 auto}.ft .lv{min-width:0}
 
 /* detay */
 .sh .ic{width:30px;height:30px}

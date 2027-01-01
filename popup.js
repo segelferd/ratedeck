@@ -137,6 +137,8 @@ const LASTPX = (st0.lastPx && typeof st0.lastPx === 'object') ? st0.lastPx : {};
 for (const id of items) {
   const x = LASTPX[id]; if (!x || !(x.ts > Date.now() - 7 * 864e5)) continue;
   if (id[0] === 'c' && x.v > 0) cd[split(id).join('/')] = {last: x.v, pct: x.pct ?? null, high: x.hi || null, low: x.lo || null, src: x.src, t: x.ts, stale: true};
+  /* ck: denetimli sürümde kaydedildi. Dolarsız çiftlerin daha eski kaydı yanlış olabilir, gösterilmez (silinmez) */
+  else if (id[0] === 'f' && !x.ck && !isKC(split(id)[0]) && !split(id).includes('USD')) continue;
   else if (id[0] === 'f' && x.bid > 0) fd[id] = {q: {bid: x.bid, ask: x.ask || x.bid, mid: !!x.mid, src: x.src || '', ts: x.ts, pct: x.pct ?? null, stale: true}};
 }
 const hm = ts => { const d = new Date(ts); return d.toDateString() === new Date().toDateString() ? d.toLocaleTimeString(locale(), {hour: '2-digit', minute: '2-digit'}) : dateTimeText(d); };
@@ -144,7 +146,7 @@ function snapLast() {
   const o = {};
   for (const id of items) {
     if (id[0] === 'c') { const d = cd[split(id).join('/')]; if (d && !d.stale && d.last > 0) { o[id] = {v: d.last, pct: d.pct ?? null, hi: d.high || null, lo: d.low || null, src: d.src, ts: d.t || Date.now()}; continue; } }
-    else { const st = fd[id]; if (st && st.q && !st.q.stale && st.q.bid > 0) { o[id] = {bid: st.q.bid, ask: st.q.ask, mid: !!st.q.mid, src: st.q.src, ts: Date.now(), pct: fxPct(id, st.q)}; continue; } }
+    else { const st = fd[id]; if (st && st.q && st.t && st.q.bid > 0) { o[id] = {bid: st.q.bid, ask: st.q.ask, mid: !!st.q.mid, src: st.q.src, ts: st.t, pct: fxPct(id, st.q), ck: 1}; continue; } }   /* t: fiyatın alındığı an */
     if (LASTPX[id]) o[id] = LASTPX[id];
   }
   Object.keys(LASTPX).forEach(k => delete LASTPX[k]); Object.assign(LASTPX, o);
@@ -358,9 +360,10 @@ const freshMid = id => {
   if (id[0] === 'c') { const d = cd[split(id).join('/')]; return d && !d.stale ? d.last : null; }
   const st = fd[id]; return st && st.q && !st.q.stale ? (st.q.bid + st.q.ask) / 2 : null;
 };
+const histOld = {};   /* id -> kaydın zamanı: grafik eski kayıttan çiziliyor, canlı fiyat eklenmez */
 function series(id) {
   const h = hist[id]; if (!h || h.length < 2) return null;
-  const s = liveSeries(h, freshMid(id), id[0] === 'c').map(p => p[1]);
+  const s = liveSeries(h, histOld[id] ? null : freshMid(id), id[0] === 'c').map(p => p[1]);
   return s.length > 1 ? s : null;
 }
 function svgChart(s, W, H, pad) {
@@ -394,6 +397,7 @@ function drawSpark(id, force) {
   const W = r.sv.clientWidth || 100, H = r.sv.clientHeight || 30;
   r.sv.innerHTML = svgMarkup(s, W, H, 3, s[s.length - 1] >= s[0] ? 'var(--up)' : 'var(--dn)');
   r.lb.innerHTML = sparkLabel(id, s);
+  r.spk.title = histOld[id] ? t('histOld', {t: dateTimeText(new Date(histOld[id]))}) : '';
 }
 /* grafik geçmişi: kart ve detay aynı önbelleği kullanır. Önbellek hemen çizilir, süresi dolduysa
    arkada tazelenir; aynı veri için aynı anda tek istek gider. */
@@ -412,7 +416,7 @@ function histFetch(id, r) {
     return v;
   }).catch(() => null).finally(() => { delete hFly[k]; });
 }
-/* onData(v): önce yeterince yeni önbellek (varsa), ardından taze veri */
+/* onData(v, old): önce yeterince yeni önbellek (varsa), ardından taze veri. old: taze veri gelmedi, bu zamandan kalan kayıt */
 async function histGet(id, r, onData) {
   const k = hKey(id, r);
   let e = hMem[k];
@@ -421,12 +425,12 @@ async function histGet(id, r, onData) {
   if (e && age < HSHOW) onData(e.v);
   if (age < HFRESH[r]) return;
   const v = await histFetch(id, r);
-  if (v) onData(v); else if (e && age >= HSHOW) onData(e.v);
+  if (v) onData(v); else if (e && age >= HSHOW) onData(e.v, e.t);
 }
 const cardRange = id => (id[0] === 'c' ? '1d' : '7d');
 function loadHist() {
   if (!spark) return;
-  for (const id of items) histGet(id, cardRange(id), v => { hist[id] = v.pts; drawSpark(id, true); });
+  for (const id of items) histGet(id, cardRange(id), (v, old) => { hist[id] = v.pts; histOld[id] = old; drawSpark(id, true); });
 }
 setInterval(loadHist, 120000);
 
@@ -566,9 +570,13 @@ async function pollFx() {
     const [a, b] = split(id);
     const q = await fxQuote(a, b);
     const st = fd[id] || (fd[id] = {});
-    if (q) { st.prev = st.q && !st.q.stale ? (st.q.mid ? st.q.bid : st.q.ask) : null; st.q = q; st.err = false; st.none = false; lastAny = Date.now(); }
+    if (q) { st.prev = st.q && !st.q.stale ? (st.q.mid ? st.q.bid : st.q.ask) : null; st.q = q; st.t = Date.now(); st.err = false; st.none = false; lastAny = Date.now(); }
     else if (q === null) st.none = true;
-    else st.err = true;
+    else {
+      st.err = true;
+      /* 15 sn'dir yeni fiyat yok: eldeki değer kendi saatiyle "son bilinen" olur */
+      if (st.q && st.t && !st.q.stale && Date.now() - st.t > 15000) st.q = {...st.q, pct: fxPct(id, st.q), ts: st.t, stale: true};
+    }
     paintF(id); pushBadge(id);
   }));
   fxBusy = false; stamp();
@@ -616,13 +624,15 @@ async function loadDetHist() {
   det.h = null; det.note = '';
   $('#chart .cv').innerHTML = `<div class="cload">${esc(t('loading'))}</div>`;
   let got = false;
-  const show = (v, note = '') => {
+  const show = (v, old, note = '') => {
     if (!mine()) return;
-    got = true; det.h = v; det.note = note; drawDet();
-    if (range === cardRange(id)) { hist[id] = v.pts; drawSpark(id, true); }
+    got = true; det.h = v; det.old = old;
+    det.note = [note, old && t('histOld', {t: dateTimeText(new Date(old))}), v.tok && t('histTok')].filter(Boolean).join(' · ');
+    drawDet();
+    if (range === cardRange(id)) { hist[id] = v.pts; histOld[id] = old; drawSpark(id, true); }
   };
-  await histGet(id, range, v => show(v));
-  if (!got && mine() && id[0] === 'f' && range === '1d') await histGet(id, '1w', v => show(v, t('intradayNA')));
+  await histGet(id, range, show);
+  if (!got && mine() && id[0] === 'f' && range === '1d') await histGet(id, '1w', (v, old) => show(v, old, t('intradayNA')));
   if (!got && mine()) drawDet();
 }
 function drawDet() {
@@ -632,10 +642,10 @@ function drawDet() {
   if (!h || !h.pts || h.pts.length < 2) { cv.innerHTML = `<div class="cload">${esc(t(netState() === 'ok' ? 'noHist' : 'noHistOff'))}</div>`; paintDetStats(); return; }
   let pts = h.pts.slice();
   const live = midPrice(det.id);
-  if (live != null && freshMid(det.id) != null) {
+  if (!det.old && live != null && freshMid(det.id) != null) {
     if (det.id[0] === 'c') pts = liveSeries(pts, live, true);
     else {
-      /* vadeli kontrat geçmişi spot fiyattan biraz farklıdır: son noktayı canlı fiyata hizala */
+      /* vadeli kontrat ve yedek kaynak geçmişi canlı fiyattan biraz farklıdır: seriyi oranla kaydır, şekil değişmez */
       const lastH = pts[pts.length - 1][1], k = live / lastH;
       if (h.fut && Math.abs(k - 1) < 0.03) pts = pts.map(([ts, v]) => [ts, v * k]);
       pts.push([Date.now(), live]);

@@ -2,6 +2,17 @@
 
 All notable changes to RateDeck. Versions follow `major.minor.patch`: patch = fix, minor = new feature.
 
+## 1.6.3 - 2027-01-01
+- **Wrong prices fixed:** in 1.6.2 gold/TRY and gram gold/TRY could show about 7.5 times too low, because the first source sent a wrong price. Some pairs without the dollar, such as RUB/JPY and EUR/RUB, were wrong too. Cards, alerts and the portfolio used these prices.
+- **Prices are checked:** every dollar rate is compared with a second source, and a direct cross price is compared with the price calculated through the dollar. Quotes with an unusually wide gap between bid and ask are skipped.
+- **When sources disagree** and none can be confirmed, the last confirmed price stays on the card with its time, and alerts skip that round. The Syrian pound (SYP) shows no price for now for this reason.
+- Last known prices saved by older versions for pairs without the dollar are not shown until a fresh price arrives.
+- **Backup for 1-day charts:** when Yahoo Finance has no intraday data, EUR, GBP, AUD, CAD and CHF charts come from Kraken, and gold from the PAXG gold token on Kraken or Coinbase. The chart says so for PAXG, because it is not spot gold. There is no such backup for the lira, yen, silver, platinum and palladium.
+- A chart drawn from old saved data now says so with its date, and the live price is not added to its end.
+- **Alert history:** when several alerts go off at the same moment, all of them are written to the history. Before, only one was.
+- **Please check your alerts:** a one-time alert that was switched off by the wrong price has to be turned on again. An alert you set against a wrong price may go off once.
+- No new permissions.
+
 ## 1.6.2 - 2026-12-12
 - **Card charts current on open:** the card mini chart used its own cache for up to 10 minutes and only refreshed every 10 minutes while the popup was open, while the detail view always fetched fresh data. During a fast move (BTC +4%) the card and the detail chart showed different shapes until the card caught up. Cards and the detail view now share one chart cache per item and range: saved data is drawn at once (measured 0.16 s on reopen, no request), refreshed in the background when older than 1 minute for crypto 24h (0.4 s on a fresh open), and a single request serves both. Opening the detail of a card now shows its chart instantly.
 - Crypto card charts refresh every 2 minutes while the popup is open (was 10). The last, still-open hourly candle follows the live price; when a new hour starts a new point is added and the 24 hour window moves on.

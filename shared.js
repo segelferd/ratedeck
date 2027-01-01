@@ -438,4 +438,4 @@ async function maybeBackup() {
 
 /* v1.4.0: bağlantılar ve sürüm geçmişi (yeni sürüm başa eklenir, en fazla 3 gösterilir) */
 const LINKS = {site: 'https://segelferd.github.io/ratedeck/', gh: 'https://github.com/segelferd/ratedeck', priv: 'https://segelferd.github.io/ratedeck/privacy/', support: 'https://buymeacoffee.com/segelferd'};
-const RELEASES = [['1.6.2', 'rh162'], ['1.6.1', 'rh161'], ['1.6.0', 'rh160']];
+const RELEASES = [['1.6.3', 'rh163'], ['1.6.2', 'rh162'], ['1.6.1', 'rh161']];
